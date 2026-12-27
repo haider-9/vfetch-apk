@@ -14,3 +14,7 @@ local.properties
 # Keep release APKs out of git history by default; release asset will be uploaded to GitHub Release
 keystore/
 keystore.properties
+
+__pycache__/
+*.pyc
+*.apk

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
+<title>VFetch</title>
+<style>
+:root{color-scheme:dark;--paper:#111315;--panel:#202327;--line:#34383b;--muted:#abb0b6;--hot:#ffab51;--ink:#f6f5ef}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:660px;margin:auto;padding:14px 20px 112px}
+button,input{font:inherit;color:inherit;min-width:0}
+button{cursor:pointer;display:flex;justify-content:center;align-items:center;border:0;background:none;min-height:48px;padding:0 14px;border-radius:13px;font-size:14px;font-weight:600;touch-action:manipulation;transition:background-color .12s,opacity .12s}
+button:active{opacity:.65}
+button:disabled{opacity:.47;cursor:default}
+button:focus-visible,.link:focus-within{outline:2px solid var(--hot);outline-offset:2px}
+svg.i{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+button svg:first-child{margin-right:9px}
+[hidden]{display:none!important}
+header,.brand,.link,.row,.buttons,.tabs,.heading,.note{display:flex;align-items:center}
+header,.heading,.note{justify-content:space-between}
+.brand{font-weight:800;letter-spacing:-1.1px;font-size:26px}
+.brand svg{margin-right:9px}
+#folder{color:#e3e5e6;max-width:49%;padding:0 4px 0 12px}
+#folder svg{color:var(--hot)}
+#folderName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{margin:22px 0 20px;border-radius:16px;background:#1e2124;padding:4px}
+.tabs button{flex:1;color:var(--muted);font-size:15px}
+.tabs [aria-pressed=true]{background:#373b40;color:white;box-shadow:0 2px 4px #0003}
+.tabs [aria-pressed=true] svg{color:var(--hot)}
+label{font-size:14px;display:block;font-weight:600;margin:0 0 8px 2px}
+.link{border:1px solid #41464a;border-radius:14px;background:#191c1f;padding:3px 0 3px 15px;color:#aeb4bb}
+input{background:transparent;outline:0;border:0;flex:1;padding:0 10px;height:48px;color:var(--ink)}
+input::placeholder{color:#8c929a}
+#paste{color:var(--hot);padding:0 16px 0 10px}
+.primary{background:var(--hot);color:#251607;width:100%;min-height:54px;font-size:16px;margin-top:12px}
+.primary svg{margin-left:10px}
+#empty{text-align:center;padding:clamp(32px,7vh,70px) 0 10px}
+#empty .scene{width:100%;max-width:366px;height:auto;display:block;margin:0 auto 22px}
+h1,h2,h3,p{margin:0}
+h1{font-size:21px;letter-spacing:-.5px}
+#empty p{max-width:300px;margin:8px auto 0;color:var(--muted);font-size:14px;line-height:1.55}
+.heading{margin:28px 0 0;align-items:baseline;padding-bottom:16px;border-bottom:1px solid var(--line)}
+h2{font-size:21px;line-height:1.25;letter-spacing:-.45px}
+#count{font-size:13px;color:var(--hot);margin-left:12px;white-space:nowrap}
+article{padding:20px 0;border-bottom:1px solid var(--line)}
+.row{align-items:flex-start}
+.art{position:relative;flex:0 0 31%;max-width:150px;background:#2a2c31;border-radius:9px;overflow:hidden;margin-right:14px;color:#ffb365}
+.art:before{display:block;content:"";padding-top:62%}
+.art img,.art .fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#39302b,#252528)}
+.time{position:absolute;right:4px;bottom:4px;padding:2px 5px;background:#101113e6;color:white;font-size:11px;border-radius:4px;font-variant-numeric:tabular-nums}
+h3{font-size:16px;line-height:1.34;font-weight:600;letter-spacing:-.18px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--muted);font-size:13px;margin-top:5px}
+.buttons{margin-top:13px}
+.buttons button{flex:1;min-width:0;padding:0 6px}
+.audio{background:#37291f;color:#ffba74;margin-right:10px}
+.video{background:#2b2f33}
+.video svg:last-child{width:15px;margin-left:8px}
+.video[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.menu{padding:6px;margin-top:8px;border:1px solid #41464b;background:#1d2023;border-radius:16px}
+.menu button{width:100%;justify-content:space-between;padding:10px 13px;text-align:left}
+.menu button span{font-size:13px;color:var(--muted);margin-left:12px;text-align:right;flex-shrink:0}
+.menu button:first-child{color:var(--hot)}
+.menu button:active{background:#34383b}
+#more{width:100%;background:var(--panel);margin-top:18px;color:var(--hot)}
+#notice{position:fixed;bottom:16px;left:16px;right:16px;max-width:628px;margin:auto;background:#2b3034;border:1px solid #444a4f;box-shadow:0 6px 18px #0006;z-index:5;padding:10px 14px 12px;border-radius:16px}
+.note{font-size:14px;min-height:34px}
+#msg{max-height:25vh;overflow:auto;white-space:pre-line}
+#dismiss{min-width:44px;padding:0;margin:-6px -8px -6px 6px;font-size:22px}
+#notice.error{color:#ffb0a4;border-color:#ab6156}
+#notice.saved{color:#9fe2ba}
+progress{width:100%;accent-color:var(--hot);display:block;height:5px;margin:6px 0 2px}
+@media(max-width:355px){main{padding-left:14px;padding-right:14px}.buttons button{font-size:13px}.buttons svg:first-child{margin-right:5px}.audio{margin-right:6px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 19V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h17M3 11h11M3 17h7M16 14v7l6-3.5Z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l2-2"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<main>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32"><path fill="#ffab51" d="M0 2h9v5h3v6h3v5h2v-5h3V7h3V2h9v6h-4v6h-4v6h-4v4h-8v-4H8v-6H4V8H0z"/><path fill="#ffda79" d="M5 26h22v4H5z"/></svg>VFetch</div>
+<button id="folder" aria-label="Choose save folder"><svg class="i"><use href="#i-folder"/></svg><span id="folderName">Save folder</span></button></header>
+<div class="tabs"><button id="single" aria-pressed="false"><svg class="i"><use href="#i-play"/></svg>Video</button><button id="playlist" aria-pressed="true"><svg class="i"><use href="#i-list"/></svg>Playlist</button></div>
+<form id="source"><label id="label" for="url">Playlist link</label>
+<div class="link"><svg class="i"><use href="#i-link"/></svg><input id="url" inputmode="url" type="url" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Paste a playlist URL" enterkeyhint="go"><button type="button" id="paste">Paste</button></div>
+<button class="primary"><span id="cta">Browse playlist</span><svg class="i" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></form>
+<section id="empty">
+<svg class="scene" viewBox="0 0 320 145" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe68c"/><stop offset="1" stop-color="#ff7040"/></linearGradient><radialGradient id="sky"><stop stop-color="#8c4328" stop-opacity=".55"/><stop offset="1" stop-color="#111315" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="160" cy="74" rx="160" ry="74" fill="url(#sky)"/>
+<g fill="#ffca79"><path d="M62 31h3v3h-3zM222 14h3v3h-3zM284 54h3v3h-3zM36 70h2v2h-2zM109 13h2v2h-2zM253 37h2v2h-2zM84 49h2v2h-2z"/><path d="M84 21h2v4h4v2h-4v4h-2v-4h-4v-2h4zM239 48h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></g>
+<path fill="url(#sun)" d="M144 22h32v4h10v5h7v6h6v9h5v9h4v15h-96V55h4v-9h5v-9h6v-6h7v-5h10zM112 73h96v7h-96zm3 10h90v6h-90zm4 10h82v4h-82zm7 9h68v3h-68z"/>
+<path fill="#6e4241" d="M14 102h18V89h17V77h17V65h13V55h14v13h13v8h13v11h13v10h58V85h15V74h17V64h14V54h14v10h15v16h13v7h18v13h10v10H14z"/>
+<path fill="#392d38" d="M0 93h18V83h16V72h13v9h13v8h16v10h22V86h10v-8h11v9h11v10h13v9h43V95h15V84h13v9h14v-9h9V73h12v-8h9v12h16v9h19v8h27v21H0z"/>
+<path fill="#111315" d="M0 93h27v6h26v6h23v6h24v4h120v-4h24v-6h23v-6h26v-6h27v52H0z"/>
+<path fill="#e68e4b" d="M116 115h86v2h-86zm18 6h56v3h-56zm13 7h26v3h-26zm8 8h11v2h-11zM87 122h25v2H87zm119 3h17v2h-17z"/>
+<path fill="#231e21" d="M153 40h14v28h12v-6h7v13h-6v6h-6v6h-7v7h-14v-7h-7v-6h-6v-6h-6V62h7v6h12zM131 88h9v10h40V88h9v18h-58z"/>
+</svg>
+<h1 id="emptyTitle">Your playlist goes here</h1>
+<p id="tip">Browse 20 items at a time. Save any track as MP3 or pick a video quality.</p></section>
+<section id="results" hidden><div class="heading"><h2 id="title"></h2><span id="count"></span></div><div id="rows"></div><button id="more" hidden>Show more<svg class="i"><use href="#i-down"/></svg></button></section>
+</main>
+<aside id="notice" hidden role="status" aria-live="polite"><div class="note"><span id="msg"></span><button id="dismiss" aria-label="Dismiss">×</button></div><progress id="bar" max="100"></progress></aside>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let mode='playlist', active=null, loaded=0, current='', timer;
+const icons=name=>'<svg class="i"><use href="#i-'+name+'"/></svg>';
+function setFolder(name){$('folderName').textContent=name||'Save folder'}
+function reset(){
+  $('results').hidden=true; $('empty').hidden=false; $('rows').textContent='';
+  $('notice').hidden=true; loaded=0; current='';
+}
+function switchMode(next){
+  if(active||next===mode)return;
+  reset();mode=next;
+  const list=mode==='playlist';
+  $('playlist').setAttribute('aria-pressed',String(list));
+  $('single').setAttribute('aria-pressed',String(!list));
+  $('label').textContent=list?'Playlist link':'Video link';
+  $('url').placeholder=list?'Paste a playlist URL':'Paste a video URL';
+  $('cta').textContent=list?'Browse playlist':'Fetch formats';
+  $('emptyTitle').textContent=list?'Your playlist goes here':'Save a video or its audio';
+  $('tip').textContent=list?'Browse 20 items at a time. Save any track as MP3 or pick a video quality.':'Paste a link to see the available video qualities and MP3 option.';
+}
+function pasted(value){if(!active){reset();$('url').value=value.trim()}}
+function lock(on){
+  document.querySelectorAll('main button,input').forEach(b=>b.disabled=on||b.hasAttribute('data-off'));
+}
+function progress(text,pct){
+  clearTimeout(timer);
+  $('notice').hidden=false;$('notice').className=''; $('bar').hidden=false; $('dismiss').hidden=true;
+  $('msg').textContent=text+(pct>=0?'  ·  '+pct+'%':'');
+  if(pct>=0)$('bar').value=pct;else $('bar').removeAttribute('value');
+}
+function tell(text,kind){
+  progress(text,-1);$('notice').className=kind;$('bar').hidden=true;$('dismiss').hidden=false;
+  if(kind==='saved')timer=setTimeout(()=>$('notice').hidden=true,5000);
+}
+function failed(error){active=null;lock(false);tell(String(error).replace(/^(ValueError|DownloadError|ERROR):\s*/g,''),'error')}
+function request(payload,row){
+  if(active)return;
+  active={payload,row};lock(true);
+  progress(payload.action==='list'?'Loading playlist…':payload.action==='info'?'Finding formats…':'Preparing download…',-1);
+  VFetch.request(JSON.stringify(payload));
+}
+function start(){
+  const url=$('url').value.trim();
+  if(!/^https?:\/\//i.test(url)){failed('Paste an HTTP or HTTPS link.');return}
+  $('url').blur(); reset(); current=url;
+  request({action:mode==='playlist'?'list':'info',url,start:1});
+}
+function duration(n){return (n>=3600?Math.floor(n/3600)+':':'')+((n>=3600?'0':'')+Math.floor(n/60)%60).slice(-2)+':'+('0'+n%60).slice(-2)}
+function closeMenus(){
+  document.querySelectorAll('.menu').forEach(m=>m.hidden=true);
+  document.querySelectorAll('.video').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+function showMenu(row,qualities){
+  closeMenus();
+  if(!qualities.length){failed('This item has no video with audio.');return}
+  row.menu.textContent='';
+  qualities.forEach(q=>{
+    const b=document.createElement('button');
+    b.textContent=q;
+    const desc=document.createElement('span');desc.textContent='+ best audio';b.appendChild(desc);
+    b.onclick=()=>save(row,q);row.menu.appendChild(b);
+  });
+  row.menu.hidden=false;row.video.setAttribute('aria-expanded','true');
+  row.menu.scrollIntoView({block:'nearest'});
+}
+function save(row,quality){
+  closeMenus(); request({action:'download',url:row.data.url,quality},row);
+}
+function add(data){
+  const node=document.createElement('article');
+  node.innerHTML='<div class="row"><div class="art"><div class="fallback">'+icons('play')+'</div></div><div><h3></h3><div class="meta"></div></div></div><div class="buttons"><button class="audio">'+icons('music')+'Download MP3</button><button class="video" aria-expanded="false">'+icons('play')+'Video'+icons('down')+'</button></div><div class="menu" hidden></div>';
+  const get=s=>node.querySelector(s);
+  const row={data,node,video:get('.video'),menu:get('.menu'),meta:get('.meta')};
+  get('h3').textContent=data.title;get('h3').onclick=()=>get('h3').style.display='block';
+  row.meta.textContent=[data.index?'#'+data.index:'',data.by].filter(Boolean).join('  ·  ');
+  if(/^https:\/\//.test(data.image)){
+    const img=new Image();img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();
+    img.src=data.image;get('.art').appendChild(img);
+  }
+  if(data.duration){const t=document.createElement('span');t.className='time';t.textContent=duration(data.duration);get('.art').appendChild(t)}
+  if(!data.url){get('.buttons').hidden=true;row.meta.textContent='Unavailable'}
+  if(data.audio===false)get('.audio').setAttribute('data-off','');
+  if(data.qualities&&!data.qualities.length)row.video.setAttribute('data-off','');
+  get('.audio').onclick=()=>save(row,'mp3');
+  row.video.onclick=()=>{
+    if(!row.menu.hidden){closeMenus();return}
+    if(data.qualities)showMenu(row,data.qualities);
+    else request({action:'info',url:data.url},row);
+  };
+  $('rows').appendChild(node);loaded++;
+  return row;
+}
+function receive(data){
+  if(!active)return;
+  const {payload,row}=active; active=null; $('notice').hidden=true;
+  if(payload.action==='download'){
+    const label=payload.quality==='mp3'?'MP3':payload.quality;
+    row.meta.textContent='✓ Saved  ·  '+label;row.meta.style.color='#9fe2ba';
+    tell('Saved '+data.name,'saved');
+  }else if(row){
+    row.data.qualities=data.qualities;showMenu(row,data.qualities);
+  }else{
+    $('empty').hidden=true;$('results').hidden=false;
+    $('title').textContent=data.rows?data.title:'Available formats';
+    if(data.rows){
+      data.rows.forEach(add);$('count').textContent=loaded+' loaded';$('more').hidden=!data.more;
+    }else{
+      $('more').hidden=true;$('count').textContent='';add(data);
+    }
+  }
+  lock(false);
+}
+$('url').oninput=reset;
+$('single').onclick=()=>switchMode('single');$('playlist').onclick=()=>switchMode('playlist');
+$('paste').onclick=()=>VFetch.paste();$('folder').onclick=()=>VFetch.folder();
+$('source').onsubmit=e=>{e.preventDefault();start()};
+$('more').onclick=()=>request({action:'list',url:current,start:loaded+1});
+$('dismiss').onclick=()=>$('notice').hidden=true;
+VFetch.ready();
+</script>
+</body></html>

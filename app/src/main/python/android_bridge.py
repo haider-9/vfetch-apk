@@ -1,111 +1,161 @@
-import traceback
+"""Small JSON API between the bundled UI, yt-dlp and Android media codecs."""
+import json
+import re
+import time
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
-from vfetch.download import extract as _extract, build_options, final_path
-from vfetch.formats import group_formats
 import yt_dlp
+from vfetch.download import QuietLogger, first_entry
+
+PAGE = 20
 
 
-def _simplify_formats(info):
-    groups = group_formats(info)
-    out = []
-    for name in ("VIDEO + AUDIO", "VIDEO ONLY", "AUDIO ONLY"):
-        for item in groups.get(name, []):
-            out.append({
-                "group": name,
-                "format_id": str(item.get("format_id", "")),
-                "ext": item.get("ext") or "",
-                "height": int(item.get("height") or 0),
-                "fps": float(item.get("fps") or 0),
-                "vcodec": item.get("vcodec") or "",
-                "acodec": item.get("acodec") or "",
-                "abr": float(item.get("abr") or item.get("tbr") or 0),
-                "tbr": float(item.get("tbr") or 0),
-                "note": item.get("format_note") or "",
-                "filesize": int(item.get("filesize") or item.get("filesize_approx") or 0),
-            })
-    return out
+def options(**extra):
+    return dict(quiet=True, no_warnings=True, logger=QuietLogger(), **extra)
 
 
-def fetch_info(url):
-    try:
-        info = _extract(url)
-        return {
-            "ok": True,
-            "title": info.get("title") or "Untitled",
-            "uploader": info.get("uploader") or info.get("channel") or "",
-            "duration": int(info.get("duration") or 0),
-            "thumbnail": info.get("thumbnail") or "",
-            "webpage_url": info.get("webpage_url") or url,
-            "formats": _simplify_formats(info),
-        }
-    except Exception as e:
-        return {"ok": False, "error": str(e), "trace": traceback.format_exc()}
+def safe_url(value):
+    parsed = urlsplit(value)
+    if parsed.scheme not in ("https", "http") or not parsed.hostname:
+        raise ValueError("Paste an HTTP or HTTPS link.")
+    return value
 
 
-class _HookLogger:
-    def debug(self, msg): pass
-    def warning(self, msg): pass
-    def error(self, msg): pass
+def summary(item, base, index):
+    item = item or {}
+    url = item.get("webpage_url") or item.get("url")
+    if url:
+        url = urljoin(base, url)
+    thumbs = item.get("thumbnails") or []
+    image = item.get("thumbnail") or next((t.get("url") for t in reversed(thumbs) if t.get("url")), "")
+    return dict(index=index, title=item.get("title") or item.get("id") or "Unavailable",
+                by=item.get("uploader") or item.get("channel") or "",
+                duration=int(item.get("duration") or 0), image=image,
+                url=url if url and url.startswith(("https://", "http://")) else "")
 
 
-def download_video(url, format_id, out_dir, ffmpeg_location=None, progress_listener=None):
-    """
-    Downloads using yt-dlp into out_dir (a local filesystem path).
-    progress_listener may be a Java object with onProgress(percent,status,speed,eta).
-    Returns dict with ok/path/error.
-    """
-    try:
-        out = Path(out_dir)
-        out.mkdir(parents=True, exist_ok=True)
+def page(url, start):
+    if start < 1:
+        raise ValueError("Invalid playlist position.")
+    opts = options(noplaylist=False, extract_flat="in_playlist", skip_download=True,
+                   playlist_items=f"{start}:{start + PAGE - 1}")
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+    if not info or "entries" not in info:
+        raise ValueError("No playlist found. Try the Video tab.")
+    rows = [summary(e, url, n) for n, e in enumerate(info.get("entries") or [], start)]
+    count = info.get("playlist_count")
+    if not rows and start == 1:
+        raise ValueError("This playlist has no items.")
+    return dict(title=info.get("title") or "Playlist", rows=rows,
+                more=len(rows) == PAGE and (count is None or start + len(rows) <= int(count)))
 
-        def emit(pct, status, speed, eta):
-            if not progress_listener:
-                return
-            try:
-                progress_listener.onProgress(float(pct), str(status), float(speed), float(eta))
-            except Exception:
-                pass
 
-        def hook(d):
-            status = d.get("status", "")
-            if status == "downloading":
-                total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
-                downloaded = d.get("downloaded_bytes") or 0
-                pct = (downloaded * 100.0 / total) if total else -1.0
-                speed = d.get("speed") or 0
-                eta = d.get("eta") or 0
-                emit(pct, "downloading", speed, eta)
-            elif status == "finished":
-                emit(100.0, "processing", 0.0, 0.0)
+def label(f):
+    h = f.get("height")
+    if not h:
+        return str(f.get("format_note") or f.get("resolution") or f["format_id"])
+    result = f"{h}p"
+    if (f.get("fps") or 0) > 30:
+        result += f' {f["fps"]:g}fps'
+    if f.get("dynamic_range") not in (None, "SDR"):
+        result += " " + f["dynamic_range"]
+    return result
 
-        profile = format_id or "best"
-        # On Android we usually don't have ffmpeg; avoid merge-dependent profiles.
-        has_ffmpeg = bool(ffmpeg_location)
-        if not has_ffmpeg and profile in ("best", "bv*+ba/b", "bv+ba/b"):
-            profile = "b"  # best single-file (no merge)
-        options = build_options(out, profile, ffmpeg=has_ffmpeg)
-        options["progress_hooks"] = [hook]
-        options["logger"] = _HookLogger()
-        options["noplaylist"] = True
-        options.setdefault("retries", 10)
-        options.setdefault("fragment_retries", 10)
-        options.setdefault("quiet", True)
-        options.setdefault("no_warnings", True)
-        if ffmpeg_location:
-            options["ffmpeg_location"] = ffmpeg_location
 
-        with yt_dlp.YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=True)
+def streams(formats):
+    # Formats arrive sorted in ascending order of yt-dlp preference.
+    good = [f for f in reversed(formats) if not f.get("has_drm")
+            and f.get("ext") not in ("mhtml", "mjpeg")
+            and "storyboard" not in str(f.get("format_note")).lower()]
+    audio = next((f for f in good if f.get("vcodec") == "none" and f.get("acodec") != "none"), None)
+    embedded = next((f for f in good if f.get("acodec") not in (None, "none")
+                     and f.get("vcodec") != "none"), None)
+    video = {}
+    for f in good:
+        if f.get("vcodec") == "none":
+            continue
+        track = audio or (embedded if f.get("acodec") == "none" else f)
+        if track:
+            video.setdefault(label(f), (f, track))
+    return audio or embedded, dict(sorted(video.items(), key=lambda p: (
+        p[1][0].get("height") or 0, p[1][0].get("fps") or 0), reverse=True))
 
-        path = final_path(info)
-        if not path:
-            files = [p for p in out.iterdir() if p.is_file()]
-            path = max(files, key=lambda p: p.stat().st_mtime) if files else None
 
-        if not path or not path.exists():
-            return {"ok": False, "error": "Download finished but output file was not found."}
+def details(url):
+    with yt_dlp.YoutubeDL(options(noplaylist=True, playlist_items="1", skip_download=True)) as ydl:
+        info = first_entry(ydl.extract_info(url, download=False))
+    if not info:
+        raise ValueError("No playable media found.")
+    audio, video = streams(info.get("formats", []))
+    row = summary(info, url, 0)
+    row.update(url=url, qualities=list(video), audio=bool(audio))
+    return row
 
-        return {"ok": True, "path": str(path), "name": path.name, "size": path.stat().st_size}
-    except Exception as e:
-        return {"ok": False, "error": str(e), "trace": traceback.format_exc()}
+
+def download(url, choice, directory, listener):
+    last = 0
+    def progress(d):
+        nonlocal last
+        now = time.monotonic()
+        if d.get("status") != "downloading" or now - last < .25:
+            return
+        last = now
+        total = d.get("total_bytes") or d.get("total_bytes_estimate")
+        pct = min(100, int(d.get("downloaded_bytes", 0)*100/total)) if total else -1
+        listener.progress("Downloading audio" if d["info_dict"].get("vcodec") == "none"
+                          else "Downloading video", pct)
+
+    def select(ctx):
+        audio, video = streams(ctx["formats"])
+        if choice == "mp3":
+            if not audio:
+                raise ValueError("No audio track available.")
+            yield audio
+        else:
+            if choice not in video:
+                raise ValueError("That quality is unavailable. Please reload the item.")
+            picture, sound = video[choice]
+            yield picture
+            if sound is not picture:
+                yield sound
+
+    folder = Path(directory)
+    opts = options(noplaylist=True, playlist_items="1", format=select, fixup="never",
+                   outtmpl=str(folder / "%(autonumber)s-%(format_id)s.%(ext)s"),
+                   progress_hooks=[progress], concurrent_fragment_downloads=3)
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = first_entry(ydl.extract_info(url, download=True))
+    files = [Path(d["filepath"]) for d in info.get("requested_downloads", []) if d.get("filepath")]
+    if not files or any(not f.is_file() for f in files):
+        raise ValueError("The download did not complete.")
+    result = files[0]
+    if choice == "mp3" and result.suffix.lower() != ".mp3":
+        listener.progress("Converting to MP3", -1)
+        result = folder / "converted.mp3"
+        listener.encode(str(files[0]), str(result))
+    elif len(files) == 2:
+        listener.progress("Merging video and audio", -1)
+        result = folder / "merged.mkv"
+        listener.merge(str(files[0]), str(files[1]), str(result))
+    if not result.is_file() or not result.stat().st_size:
+        raise ValueError("Could not finish the media file.")
+    title = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", info.get("title") or "VFetch")
+    title = title.encode()[:165].decode(errors="ignore").strip(" .") or "VFetch"
+    suffix = "" if choice == "mp3" else " - " + re.sub(r"[^a-zA-Z0-9 .-]", "", choice)[:32]
+    return dict(path=str(result), name=title + suffix + result.suffix)
+
+
+def request(payload, directory, listener):
+    args = json.loads(payload)
+    url = safe_url(args["url"].strip())
+    if args["action"] == "list":
+        data = page(url, int(args["start"]))
+    elif args["action"] == "info":
+        data = details(url)
+    elif args["action"] == "download":
+        data = download(url, args["quality"], directory, listener)
+    else:
+        raise ValueError("Unknown request")
+    return json.dumps(data)

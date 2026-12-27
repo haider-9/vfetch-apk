@@ -1,25 +1,36 @@
-# VFetch Android (local, no backend)
+# VFetch Android
 
-This is a simple Android wrapper around the `vfetch` Python logic (uses `yt-dlp` locally on-device via Chaquopy). It does **not** use any server backend.
+VFetch runs yt-dlp on the device through Chaquopy. Use the Playlist tab to
+browse the first 20 items, then tap **Show more** to append the next 20.
+Tap **Download MP3** or open **Video** to choose a quality. The Video tab
+accepts a single link. Choose a save folder from the header or on the first
+download. Keep the app open until saving finishes.
 
-## What it does
-- On **first launch**, asks the user to pick a **save folder** (SAF folder picker). The chosen folder URI is persisted and used for downloads.
-- Fetches available formats for a pasted URL (using local Python/yt-dlp).
-- Downloads the selected format locally on the phone, then copies the finished file into the user-selected folder.
+The UI lives in `app/src/main/assets/home.html`. The Python bridge resolves
+formats on demand and downloads the selected streams. Android MediaExtractor
+and MediaCodec read media locally. Separate tracks are muxed into MKV without
+re-encoding the video. MP3 output uses the bundled MPEG-1 Layer III encoder.
+Available tracks depend on the site and the device's codec support.
 
-## Build (debug APK)
-Requirements: Android SDK + JDK 17 + Gradle.
+## Build
 
-```bash
-export JAVA_HOME=/path/to/jdk17
-export ANDROID_SDK_ROOT=/path/to/android-sdk
-./gradlew :app:assembleDebug
+Use Android SDK 34, JDK 17, Gradle 8.7 and Python 3.11. Set
+`ANDROID_SDK_ROOT` and optionally `VFETCH_PYTHON` for the build interpreter.
+
+```sh
+gradle :app:assembleDebug
+gradle :app:assembleRelease
 ```
 
-APK output:
-`app/build/outputs/apk/debug/app-debug.apk`
+APK outputs are under `app/build/outputs/apk/`. Release signing uses local
+`keystore/keystore.properties` when present. Keep the signing key and passwords
+out of Git. Android 7.0 or newer is required.
 
-## Notes / limitations
-- This build uses `yt-dlp` on-device. Some sites may require updated yt-dlp or have extraction issues (same as desktop).
-- **ffmpeg is not bundled** in this minimal wrapper. Formats that require merging separate video+audio streams may fail. The app defaults to "best single file" when ffmpeg is unavailable.
-- Downloads are performed to app cache then copied into the selected SAF folder (so the user controls where videos are saved).
+Run the Python tests with yt-dlp installed.
+
+```sh
+PYTHONPATH=app/src/main/python python3 -m unittest discover -s tests
+```
+
+The MPEG tables adapted from Symphonia 0.5.5 are distributed under MPL 2.0.
+The APK includes their source and license in its assets.
