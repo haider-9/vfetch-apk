@@ -2,7 +2,9 @@
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlsplit
 
 import yt_dlp
@@ -35,21 +37,23 @@ def summary(item, base, index):
                 url=url if url and url.startswith(("https://", "http://")) else "")
 
 
-def page(url, start):
-    if start < 1:
+def page(url, start=None):
+    if start is not None and start < 1:
         raise ValueError("Invalid playlist position.")
-    opts = options(noplaylist=False, extract_flat="in_playlist", skip_download=True,
-                   playlist_items=f"{start}:{start + PAGE - 1}")
+    opts = options(noplaylist=False, extract_flat="in_playlist", skip_download=True)
+    if start is not None:
+        opts["playlist_items"] = f"{start}:{start + PAGE - 1}"
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
     if not info or "entries" not in info:
         raise ValueError("No playlist found. Try the Video tab.")
-    rows = [summary(e, url, n) for n, e in enumerate(info.get("entries") or [], start)]
+    rows = [summary(e, url, n) for n, e in enumerate(info.get("entries") or [], start or 1)]
     count = info.get("playlist_count")
-    if not rows and start == 1:
+    if not rows and start in (None, 1):
         raise ValueError("This playlist has no items.")
     return dict(title=info.get("title") or "Playlist", rows=rows,
-                more=len(rows) == PAGE and (count is None or start + len(rows) <= int(count)))
+                more=start is not None and len(rows) == PAGE and
+                (count is None or start + len(rows) <= int(count)))
 
 
 def label(f):
@@ -94,10 +98,14 @@ def details(url):
     return row
 
 
-def download(url, choice, directory, listener):
+def download(url, choice, directory, listener, *, batch=False):
     last = 0
     def progress(d):
         nonlocal last
+        if batch:
+            if listener.isClosed():
+                raise yt_dlp.utils.DownloadCancelled()
+            return
         now = time.monotonic()
         if d.get("status") != "downloading" or now - last < .25:
             return
@@ -114,9 +122,10 @@ def download(url, choice, directory, listener):
                 raise ValueError("No audio track available.")
             yield audio
         else:
-            if choice not in video:
+            quality = next(iter(video), None) if choice == "best" else choice
+            if quality not in video:
                 raise ValueError("That quality is unavailable. Please reload the item.")
-            picture, sound = video[choice]
+            picture, sound = video[quality]
             yield picture
             if sound is not picture:
                 yield sound
@@ -132,11 +141,13 @@ def download(url, choice, directory, listener):
         raise ValueError("The download did not complete.")
     result = files[0]
     if choice == "mp3" and result.suffix.lower() != ".mp3":
-        listener.progress("Converting to MP3", -1)
+        if not batch:
+            listener.progress("Converting to MP3", -1)
         result = folder / "converted.mp3"
         listener.encode(str(files[0]), str(result))
     elif len(files) == 2:
-        listener.progress("Merging video and audio", -1)
+        if not batch:
+            listener.progress("Merging video and audio", -1)
         result = folder / "merged.mkv"
         listener.merge(str(files[0]), str(files[1]), str(result))
     if not result.is_file() or not result.stat().st_size:
@@ -145,6 +156,41 @@ def download(url, choice, directory, listener):
     title = title.encode()[:165].decode(errors="ignore").strip(" .") or "VFetch"
     suffix = "" if choice == "mp3" else " - " + re.sub(r"[^a-zA-Z0-9 .-]", "", choice)[:32]
     return dict(path=str(result), name=title + suffix + result.suffix)
+
+
+def download_all(url, choice, directory, listener):
+    if choice not in ("mp3", "best"):
+        raise ValueError("Choose MP3 or best video.")
+    listener.progress("Loading entire playlist", -1)
+    rows = page(url)["rows"]
+    total = len(rows)
+
+    def save(row):
+        if listener.isClosed():
+            return
+        if not row["url"]:
+            raise ValueError("Item unavailable.")
+        with TemporaryDirectory(dir=directory) as work:
+            result = download(safe_url(row["url"]), choice, work, listener, batch=True)
+            listener.save(result["path"], f'{row["index"]:03} - {result["name"]}')
+
+    failed = []
+    first_error = ""
+    listener.progress(f"Playlist · 0 of {total}", 0)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {pool.submit(save, row): row["index"] for row in rows}
+        for done, job in enumerate(as_completed(jobs), 1):
+            if listener.isClosed():
+                break
+            try:
+                job.result()
+            except Exception as error:
+                failed.append(jobs[job])
+                if not first_error:
+                    first_error = f"#{jobs[job]} {str(error)[:180]}"
+            listener.progress(f"Playlist · {done} of {total} · {len(failed)} failed",
+                              done * 100 // total)
+    return dict(total=total, failed=sorted(failed), error=first_error)
 
 
 def request(payload, directory, listener):
@@ -156,6 +202,8 @@ def request(payload, directory, listener):
         data = details(url)
     elif args["action"] == "download":
         data = download(url, args["quality"], directory, listener)
+    elif args["action"] == "downloadAll":
+        data = download_all(url, args["quality"], directory, listener)
     else:
         raise ValueError("Unknown request")
     return json.dumps(data)

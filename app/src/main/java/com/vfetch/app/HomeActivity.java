@@ -110,16 +110,33 @@ public final class HomeActivity extends Activity {
         @JavascriptInterface public void request(String payload) {runOnUiThread(()->start(payload));}
     }
     public final class Media {
+        private final File directory;
+        private final Uri destination;
+        Media(File directory,Uri destination) {
+            this.directory=directory;
+            this.destination=destination;
+        }
+        public boolean isClosed() {return closed;}
+        public void save(String path,String name)throws IOException {
+            File media=new File(path).getCanonicalFile();
+            File parent=media.getParentFile();
+            File root=directory.getCanonicalFile();
+            if(parent==null || !(root.equals(parent) || root.equals(parent.getParentFile())))
+                throw new IOException("Invalid output path.");
+            HomeActivity.this.save(media,destination,name);
+        }
         public void progress(String message,int percent) {
             js("progress("+JSONObject.quote(message)+","+percent+")");
         }
-        public void encode(String in,String out)throws IOException {AndroidMedia.encode(in,out);}
-        public void merge(String video,String audio,String out)throws IOException {AndroidMedia.merge(video,audio,out);}
+        // Keep only one decoder or muxer in memory while downloads overlap.
+        public synchronized void encode(String in,String out)throws IOException {AndroidMedia.encode(in,out);}
+        public synchronized void merge(String video,String audio,String out)throws IOException {AndroidMedia.merge(video,audio,out);}
     }
     private void start(String payload) {
         if(busy || closed) return;
         try {
-            if("download".equals(new JSONObject(payload).getString("action")) && folder==null) {
+            String action=new JSONObject(payload).getString("action");
+            if(("download".equals(action) || "downloadAll".equals(action)) && folder==null) {
                 pending=payload;
                 chooseFolder();
                 return;
@@ -135,15 +152,13 @@ public final class HomeActivity extends Activity {
                 synchronized(Python.class) {
                     if(!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
                 }
+                Media listener=new Media(dir,destination);
                 String json=Python.getInstance().getModule("android_bridge")
-                    .callAttr("request",payload,dir.getAbsolutePath(),new Media()).toString();
+                    .callAttr("request",payload,dir.getAbsolutePath(),listener).toString();
                 JSONObject result=new JSONObject(json);
                 if(result.has("path")) {
-                    new Media().progress("Saving file",-1);
-                    File media=new File(result.getString("path"));
-                    if(!dir.getCanonicalFile().equals(media.getCanonicalFile().getParentFile()))
-                        throw new IOException("Invalid output path.");
-                    save(media,destination,result.getString("name"));
+                    listener.progress("Saving file",-1);
+                    listener.save(result.getString("path"),result.getString("name"));
                     result.remove("path");
                 }
                 reply="receive("+result.toString()+")";

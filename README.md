@@ -2,6 +2,12 @@
 
 VFetch runs yt-dlp on the device through Chaquopy. Use the Playlist tab to
 browse the first 20 items, then tap **Show more** to append the next 20.
+Tap **Download all** and choose **All as MP3** or **Best video with audio**
+to save the entire playlist, including pages you haven't opened. Up to three
+items download at once. Files are numbered in playlist order. If an item
+fails, the other downloads continue and the app reports how many were saved.
+
+To save individual items, use the controls below each title.
 Tap **Download MP3** or open **Video** to choose a quality. The Video tab
 accepts a single link. Choose a save folder from the header or on the first
 download. Keep the app open until saving finishes.

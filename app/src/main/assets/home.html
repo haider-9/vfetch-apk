@@ -44,6 +44,11 @@ h1{font-size:23px;letter-spacing:-.5px}
 .heading{margin:28px 0 0;align-items:baseline;padding:0 4px 3px}
 h2{font-size:21px;line-height:1.25;letter-spacing:-.45px}
 #count{font-size:13px;color:var(--hot);margin-left:12px;white-space:nowrap}
+#all{margin-top:12px;width:100%;background:#573f62;color:#f6e2ff}
+#all svg:last-child{margin-left:auto}
+#allMenu{background:var(--panel)}
+#allMenu p{font-size:13px;color:var(--muted);padding:6px 13px}
+#allMenu button{justify-content:flex-start}
 article{background:var(--panel);padding:14px;border-radius:26px;margin-top:12px}
 .row{align-items:center}.row>div:last-child{min-width:0}
 .art{position:relative;flex:0 0 31%;max-width:150px;background:#392c40;border-radius:15px;overflow:hidden;margin-right:14px;color:var(--hot)}
@@ -121,8 +126,16 @@ progress::-webkit-progress-bar{background:#514056}progress::-webkit-progress-val
 <circle cx="299" cy="26" r="2.5" fill="#e1b8fa"/>
 </svg>
 <h1 id="emptyTitle">Your playlist goes here</h1>
-<p id="tip">Browse 20 items at a time. Save any track as MP3 or pick a video quality.</p></section>
-<section id="results" hidden><div class="heading"><h2 id="title"></h2><span id="count"></span></div><div id="rows"></div><button id="more" hidden>Show more<svg class="i"><use href="#i-down"/></svg></button></section>
+<p id="tip">Download the whole playlist or choose individual tracks and videos.</p></section>
+<section id="results" hidden><div class="heading"><h2 id="title"></h2><span id="count"></span></div>
+<div id="batch" hidden>
+<button id="all" class="video" aria-expanded="false" aria-controls="allMenu"><svg class="i"><use href="#i-list"/></svg>Download all<svg class="i"><use href="#i-down"/></svg></button>
+<div id="allMenu" class="menu" hidden>
+<p>Includes every page. Downloads up to 3 items at once.</p>
+<button id="allAudio"><svg class="i"><use href="#i-music"/></svg>All as MP3</button>
+<button id="allVideo"><svg class="i"><use href="#i-play"/></svg>Best video with audio</button>
+</div></div>
+<div id="rows"></div><button id="more" hidden>Show more<svg class="i"><use href="#i-down"/></svg></button></section>
 </main>
 <aside id="notice" hidden role="status" aria-live="polite"><div class="note"><span id="msg"></span><button id="dismiss" aria-label="Dismiss">×</button></div><progress id="bar" max="100"></progress></aside>
 <script>
@@ -132,6 +145,7 @@ let mode='playlist', active=null, loaded=0, current='', timer;
 const icons=name=>'<svg class="i"><use href="#i-'+name+'"/></svg>';
 function setFolder(name){$('folderName').textContent=name||'Save folder'}
 function reset(){
+  closeMenus();
   $('results').hidden=true; $('empty').hidden=false; $('rows').textContent='';
   $('notice').hidden=true; loaded=0; current='';
 }
@@ -145,7 +159,7 @@ function switchMode(next){
   $('url').placeholder=list?'Paste a playlist URL':'Paste a video URL';
   $('cta').textContent=list?'Browse playlist':'Fetch formats';
   $('emptyTitle').textContent=list?'Your playlist goes here':'Save a video or its audio';
-  $('tip').textContent=list?'Browse 20 items at a time. Save any track as MP3 or pick a video quality.':'Paste a link to see the available video qualities and MP3 option.';
+  $('tip').textContent=list?'Download the whole playlist or choose individual tracks and videos.':'Paste a link to see the available video qualities and MP3 option.';
 }
 function pasted(value){if(!active){reset();$('url').value=value.trim()}}
 function lock(on){
@@ -195,6 +209,9 @@ function showMenu(row,qualities){
 function save(row,quality){
   closeMenus(); request({action:'download',url:row.data.url,quality},row);
 }
+function saveAll(quality){
+  closeMenus(); request({action:'downloadAll',url:current,quality});
+}
 function add(data){
   const node=document.createElement('article');
   node.innerHTML='<div class="row"><div class="art"><div class="fallback">'+icons('play')+'</div></div><div><h3></h3><div class="meta"></div></div></div><div class="buttons"><button class="audio">'+icons('music')+'Download MP3</button><button class="video" aria-expanded="false">'+icons('play')+'Video'+icons('down')+'</button></div><div class="menu" hidden></div>';
@@ -222,7 +239,11 @@ function add(data){
 function receive(data){
   if(!active)return;
   const {payload,row}=active; active=null; $('notice').hidden=true;
-  if(payload.action==='download'){
+  if(payload.action==='downloadAll'){
+    const count=data.failed.length;
+    const message='Saved '+(data.total-count)+' of '+data.total+' items';
+    tell(count?message+' · '+count+' failed\n'+data.error:message,count?'error':'saved');
+  }else if(payload.action==='download'){
     const label=payload.quality==='mp3'?'MP3':payload.quality;
     row.meta.textContent='✓ Saved  ·  '+label;row.meta.style.color='#9fe2ba';
     tell('Saved '+data.name,'saved');
@@ -230,6 +251,7 @@ function receive(data){
     row.data.qualities=data.qualities;showMenu(row,data.qualities);
   }else{
     $('empty').hidden=true;$('results').hidden=false;
+    $('batch').hidden=!data.rows;
     $('title').textContent=data.rows?data.title:'Available formats';
     if(data.rows){
       data.rows.forEach(add);$('count').textContent=loaded+' loaded';$('more').hidden=!data.more;
@@ -243,6 +265,16 @@ $('url').oninput=reset;
 $('single').onclick=()=>switchMode('single');$('playlist').onclick=()=>switchMode('playlist');
 $('paste').onclick=()=>VFetch.paste();$('folder').onclick=()=>VFetch.folder();
 $('source').onsubmit=e=>{e.preventDefault();start()};
+$('all').onclick=()=>{
+  const open=$('allMenu').hidden;
+  closeMenus();
+  if(open){
+    $('allMenu').hidden=false;$('all').setAttribute('aria-expanded','true');
+    $('allMenu').scrollIntoView({block:'nearest'});
+  }
+};
+$('allAudio').onclick=()=>saveAll('mp3');
+$('allVideo').onclick=()=>saveAll('best');
 $('more').onclick=()=>request({action:'list',url:current,start:loaded+1});
 $('dismiss').onclick=()=>$('notice').hidden=true;
 VFetch.ready();
