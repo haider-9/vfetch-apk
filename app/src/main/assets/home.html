@@ -6,12 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
 <title>VFetch</title>
 <style>
-:root{color-scheme:dark;--paper:#111315;--panel:#202327;--line:#34383b;--muted:#abb0b6;--hot:#ffab51;--ink:#f6f5ef}
+:root{color-scheme:dark;--paper:#18111c;--panel:#231a27;--line:#4a3f50;--muted:#d1c1d4;--hot:#e1b8fa;--ink:#f9f0fa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;overflow-wrap:anywhere}
-main{max-width:660px;margin:auto;padding:14px 20px 112px}
+main{max-width:660px;margin:auto;padding:16px 20px 120px}
 button,input{font:inherit;color:inherit;min-width:0}
-button{cursor:pointer;display:flex;justify-content:center;align-items:center;border:0;background:none;min-height:48px;padding:0 14px;border-radius:13px;font-size:14px;font-weight:600;touch-action:manipulation;transition:background-color .12s,opacity .12s}
+button{cursor:pointer;display:flex;justify-content:center;align-items:center;border:0;background:none;min-height:48px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;touch-action:manipulation;transition:background-color .12s,opacity .12s}
 button:active{opacity:.65}
 button:disabled{opacity:.47;cursor:default}
 button:focus-visible,.link:focus-within{outline:2px solid var(--hot);outline-offset:2px}
@@ -20,59 +20,62 @@ button svg:first-child{margin-right:9px}
 [hidden]{display:none!important}
 header,.brand,.link,.row,.buttons,.tabs,.heading,.note{display:flex;align-items:center}
 header,.heading,.note{justify-content:space-between}
-.brand{font-weight:800;letter-spacing:-1.1px;font-size:26px}
+.brand{font-weight:700;letter-spacing:-.5px;font-size:28px}
 .brand svg{margin-right:9px}
-#folder{color:#e3e5e6;max-width:49%;padding:0 4px 0 12px}
+#folder{background:var(--panel);color:var(--hot);max-width:50%;padding:0 15px}
 #folder svg{color:var(--hot)}
 #folderName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tabs{margin:22px 0 20px;border-radius:16px;background:#1e2124;padding:4px}
-.tabs button{flex:1;color:var(--muted);font-size:15px}
-.tabs [aria-pressed=true]{background:#373b40;color:white;box-shadow:0 2px 4px #0003}
+.tabs{margin:22px 0 26px;gap:8px}
+.tabs button{flex:1;color:var(--muted);font-size:15px;background:var(--panel)}
+.tabs [aria-pressed=true]{background:#573f62;color:white}
 .tabs [aria-pressed=true] svg{color:var(--hot)}
-label{font-size:14px;display:block;font-weight:600;margin:0 0 8px 2px}
-.link{border:1px solid #41464a;border-radius:14px;background:#191c1f;padding:3px 0 3px 15px;color:#aeb4bb}
+label{font-size:14px;display:block;font-weight:600;margin:0 0 10px 5px;color:var(--muted)}
+.link{border:1px solid #64536b;border-radius:20px;background:var(--panel);padding:5px 5px 5px 16px;color:var(--muted)}
 input{background:transparent;outline:0;border:0;flex:1;padding:0 10px;height:48px;color:var(--ink)}
-input::placeholder{color:#8c929a}
-#paste{color:var(--hot);padding:0 16px 0 10px}
-.primary{background:var(--hot);color:#251607;width:100%;min-height:54px;font-size:16px;margin-top:12px}
+input::placeholder{color:#b4a4bb}
+#paste{color:var(--hot);padding:0 16px;background:#392c40}
+.primary{background:var(--hot);color:#281432;width:100%;min-height:56px;font-size:16px;margin-top:12px}
 .primary svg{margin-left:10px}
-#empty{text-align:center;padding:clamp(32px,7vh,70px) 0 10px}
-#empty .scene{width:100%;max-width:366px;height:auto;display:block;margin:0 auto 22px}
+#empty{text-align:center;padding:clamp(22px,5vh,58px) 0 10px}
+#empty .scene{width:100%;max-width:380px;height:auto;display:block;margin:0 auto 12px}
 h1,h2,h3,p{margin:0}
-h1{font-size:21px;letter-spacing:-.5px}
-#empty p{max-width:300px;margin:8px auto 0;color:var(--muted);font-size:14px;line-height:1.55}
-.heading{margin:28px 0 0;align-items:baseline;padding-bottom:16px;border-bottom:1px solid var(--line)}
+h1{font-size:23px;letter-spacing:-.5px}
+#empty p{max-width:285px;margin:8px auto 0;color:var(--muted);font-size:14px;line-height:1.55}
+.heading{margin:28px 0 0;align-items:baseline;padding:0 4px 3px}
 h2{font-size:21px;line-height:1.25;letter-spacing:-.45px}
 #count{font-size:13px;color:var(--hot);margin-left:12px;white-space:nowrap}
-article{padding:20px 0;border-bottom:1px solid var(--line)}
-.row{align-items:flex-start}
-.art{position:relative;flex:0 0 31%;max-width:150px;background:#2a2c31;border-radius:9px;overflow:hidden;margin-right:14px;color:#ffb365}
-.art:before{display:block;content:"";padding-top:62%}
+article{background:var(--panel);padding:14px;border-radius:26px;margin-top:12px}
+.row{align-items:center}.row>div:last-child{min-width:0}
+.art{position:relative;flex:0 0 31%;max-width:150px;background:#392c40;border-radius:15px;overflow:hidden;margin-right:14px;color:var(--hot)}
+.art:before{display:block;content:"";padding-top:76%}
 .art img,.art .fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#39302b,#252528)}
-.time{position:absolute;right:4px;bottom:4px;padding:2px 5px;background:#101113e6;color:white;font-size:11px;border-radius:4px;font-variant-numeric:tabular-nums}
+.fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#573f62,#33243c)}
+.time{position:absolute;right:4px;bottom:4px;padding:2px 5px;background:#101113e6;color:white;font-size:11px;border-radius:7px;font-variant-numeric:tabular-nums}
 h3{font-size:16px;line-height:1.34;font-weight:600;letter-spacing:-.18px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .meta{color:var(--muted);font-size:13px;margin-top:5px}
 .buttons{margin-top:13px}
 .buttons button{flex:1;min-width:0;padding:0 6px}
-.audio{background:#37291f;color:#ffba74;margin-right:10px}
-.video{background:#2b2f33}
+.audio{background:#573f62;color:#f6e2ff;margin-right:10px}
+.video{background:#392c40;color:var(--ink)}
 .video svg:last-child{width:15px;margin-left:8px}
-.video[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-.menu{padding:6px;margin-top:8px;border:1px solid #41464b;background:#1d2023;border-radius:16px}
-.menu button{width:100%;justify-content:space-between;padding:10px 13px;text-align:left}
+.video[aria-expanded=true]{background:var(--hot);color:#281432}.video[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.menu{padding:6px;margin-top:8px;background:#18111c;border-radius:20px}
+.menu button{border-radius:14px;width:100%;justify-content:space-between;padding:10px 13px;text-align:left}
 .menu button span{font-size:13px;color:var(--muted);margin-left:12px;text-align:right;flex-shrink:0}
 .menu button:first-child{color:var(--hot)}
-.menu button:active{background:#34383b}
+.menu button:active{background:#4a3f50}
 #more{width:100%;background:var(--panel);margin-top:18px;color:var(--hot)}
-#notice{position:fixed;bottom:16px;left:16px;right:16px;max-width:628px;margin:auto;background:#2b3034;border:1px solid #444a4f;box-shadow:0 6px 18px #0006;z-index:5;padding:10px 14px 12px;border-radius:16px}
+#notice{position:fixed;bottom:16px;left:16px;right:16px;max-width:628px;margin:auto;background:#392c40;border:1px solid #64536b;box-shadow:0 6px 18px #0006;z-index:5;padding:10px 14px 12px;border-radius:24px}
 .note{font-size:14px;min-height:34px}
 #msg{max-height:25vh;overflow:auto;white-space:pre-line}
 #dismiss{min-width:44px;padding:0;margin:-6px -8px -6px 6px;font-size:22px}
-#notice.error{color:#ffb0a4;border-color:#ab6156}
-#notice.saved{color:#9fe2ba}
-progress{width:100%;accent-color:var(--hot);display:block;height:5px;margin:6px 0 2px}
-@media(max-width:355px){main{padding-left:14px;padding-right:14px}.buttons button{font-size:13px}.buttons svg:first-child{margin-right:5px}.audio{margin-right:6px}}
+#notice.error{color:#ffb4ab;border-color:#a26371}
+#notice.saved{color:#95ded2}
+progress{width:100%;accent-color:var(--hot);display:block;height:6px;border:0;border-radius:10px;overflow:hidden;margin:6px 0 2px}
+progress::-webkit-progress-bar{background:#514056}progress::-webkit-progress-value{background:var(--hot);border-radius:10px}
+#count:empty{display:none}
+.buttons .audio{flex:1.18}
+@media(max-width:355px){main{padding-left:14px;padding-right:14px}article{padding:11px}.buttons button{font-size:13px}.brand{font-size:24px}#folder{padding:0 10px}.tabs button{padding:0 6px}.buttons svg:first-child{margin-right:5px}.audio{margin-right:6px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
@@ -86,23 +89,36 @@ progress{width:100%;accent-color:var(--hot);display:block;height:5px;margin:6px 
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 <main>
-<header><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32"><path fill="#ffab51" d="M0 2h9v5h3v6h3v5h2v-5h3V7h3V2h9v6h-4v6h-4v6h-4v4h-8v-4H8v-6H4V8H0z"/><path fill="#ffda79" d="M5 26h22v4H5z"/></svg>VFetch</div>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#e1b8fa" d="M18 1Q22 -1 25 3Q30 3 31 8Q36 10 35 15Q38 19 34 23Q35 28 29 30Q27 35 22 34Q18 38 14 34Q8 35 6 30Q1 28 2 23Q-2 19 1 15Q0 10 5 8Q6 3 11 3Q14 -1 18 1Z"/><path d="m10 12 8 10 8-10M13 26h10" fill="none" stroke="#281432" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>VFetch</div>
 <button id="folder" aria-label="Choose save folder"><svg class="i"><use href="#i-folder"/></svg><span id="folderName">Save folder</span></button></header>
 <div class="tabs"><button id="single" aria-pressed="false"><svg class="i"><use href="#i-play"/></svg>Video</button><button id="playlist" aria-pressed="true"><svg class="i"><use href="#i-list"/></svg>Playlist</button></div>
 <form id="source"><label id="label" for="url">Playlist link</label>
 <div class="link"><svg class="i"><use href="#i-link"/></svg><input id="url" inputmode="url" type="url" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Paste a playlist URL" enterkeyhint="go"><button type="button" id="paste">Paste</button></div>
 <button class="primary"><span id="cta">Browse playlist</span><svg class="i" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></form>
 <section id="empty">
-<svg class="scene" viewBox="0 0 320 145" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe68c"/><stop offset="1" stop-color="#ff7040"/></linearGradient><radialGradient id="sky"><stop stop-color="#8c4328" stop-opacity=".55"/><stop offset="1" stop-color="#111315" stop-opacity="0"/></radialGradient></defs>
-<ellipse cx="160" cy="74" rx="160" ry="74" fill="url(#sky)"/>
-<g fill="#ffca79"><path d="M62 31h3v3h-3zM222 14h3v3h-3zM284 54h3v3h-3zM36 70h2v2h-2zM109 13h2v2h-2zM253 37h2v2h-2zM84 49h2v2h-2z"/><path d="M84 21h2v4h4v2h-4v4h-2v-4h-4v-2h4zM239 48h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></g>
-<path fill="url(#sun)" d="M144 22h32v4h10v5h7v6h6v9h5v9h4v15h-96V55h4v-9h5v-9h6v-6h7v-5h10zM112 73h96v7h-96zm3 10h90v6h-90zm4 10h82v4h-82zm7 9h68v3h-68z"/>
-<path fill="#6e4241" d="M14 102h18V89h17V77h17V65h13V55h14v13h13v8h13v11h13v10h58V85h15V74h17V64h14V54h14v10h15v16h13v7h18v13h10v10H14z"/>
-<path fill="#392d38" d="M0 93h18V83h16V72h13v9h13v8h16v10h22V86h10v-8h11v9h11v10h13v9h43V95h15V84h13v9h14v-9h9V73h12v-8h9v12h16v9h19v8h27v21H0z"/>
-<path fill="#111315" d="M0 93h27v6h26v6h23v6h24v4h120v-4h24v-6h23v-6h26v-6h27v52H0z"/>
-<path fill="#e68e4b" d="M116 115h86v2h-86zm18 6h56v3h-56zm13 7h26v3h-26zm8 8h11v2h-11zM87 122h25v2H87zm119 3h17v2h-17z"/>
-<path fill="#231e21" d="M153 40h14v28h12v-6h7v13h-6v6h-6v6h-7v7h-14v-7h-7v-6h-6v-6h-6V62h7v6h12zM131 88h9v10h40V88h9v18h-58z"/>
+<svg class="scene" viewBox="0 0 350 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <path id="petals" d="M0.00,-100.00C8.73,-100.00 16.13,-91.34 23.91,-89.25C31.70,-87.16 42.44,-90.97 50.00,-86.60C57.56,-82.24 59.63,-71.04 65.34,-65.34C71.04,-59.63 82.24,-57.56 86.60,-50.00C90.97,-42.44 87.16,-31.70 89.25,-23.91C91.34,-16.13 100.00,-8.73 100.00,0.00C100.00,8.73 91.34,16.13 89.25,23.91C87.16,31.70 90.97,42.44 86.60,50.00C82.24,57.56 71.04,59.63 65.34,65.34C59.63,71.04 57.56,82.24 50.00,86.60C42.44,90.97 31.70,87.16 23.91,89.25C16.13,91.34 8.73,100.00 0.00,100.00C-8.73,100.00 -16.13,91.34 -23.91,89.25C-31.70,87.16 -42.44,90.97 -50.00,86.60C-57.56,82.24 -59.63,71.04 -65.34,65.34C-71.04,59.63 -82.24,57.56 -86.60,50.00C-90.97,42.44 -87.16,31.70 -89.25,23.91C-91.34,16.13 -100.00,8.73 -100.00,0.00C-100.00,-8.73 -91.34,-16.13 -89.25,-23.91C-87.16,-31.70 -90.97,-42.44 -86.60,-50.00C-82.24,-57.56 -71.04,-59.63 -65.34,-65.34C-59.63,-71.04 -57.56,-82.24 -50.00,-86.60C-42.44,-90.97 -31.70,-87.16 -23.91,-89.25C-16.13,-91.34 -8.73,-100.00 -0.00,-100.00Z"/>
+  <path id="smallPetals" d="M0.00,-100.00C13.09,-100.00 24.19,-90.00 35.36,-85.37C46.53,-80.74 61.45,-79.97 70.71,-70.71C79.97,-61.45 80.74,-46.53 85.37,-35.36C90.00,-24.19 100.00,-13.09 100.00,0.00C100.00,13.09 90.00,24.19 85.37,35.36C80.74,46.53 79.97,61.45 70.71,70.71C61.45,79.97 46.53,80.74 35.36,85.37C24.19,90.00 13.09,100.00 0.00,100.00C-13.09,100.00 -24.19,90.00 -35.36,85.37C-46.53,80.74 -61.45,79.97 -70.71,70.71C-79.97,61.45 -80.74,46.53 -85.37,35.36C-90.00,24.19 -100.00,13.09 -100.00,0.00C-100.00,-13.09 -90.00,-24.19 -85.37,-35.36C-80.74,-46.53 -79.97,-61.45 -70.71,-70.71C-61.45,-79.97 -46.53,-80.74 -35.36,-85.37C-24.19,-90.00 -13.09,-100.00 -0.00,-100.00Z"/>
+  <path id="spark" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z"/>
+</defs>
+<g transform="translate(77 115) rotate(-17)">
+  <use href="#smallPetals" transform="scale(.42)" fill="#ffb99e"/>
+  <path fill="#452215" d="M-9-12Q-9-16-5-14L14-3Q18 0 14 3L-5 14Q-9 16-9 12Z"/>
+</g>
+<g transform="translate(269 75) rotate(14)">
+  <use href="#smallPetals" transform="scale(.43)" fill="#95ded2"/>
+  <path fill="#153b37" d="M-10-13L14-18V9a7 6 0 1 1-4-5.5V-8L-6-5v18a7 6 0 1 1-4-5.5Z"/>
+</g>
+<g transform="translate(175 94)">
+  <use href="#petals" transform="scale(.795)" stroke="#18111c" stroke-width="12" fill="#e1b8fa"/>
+  <path d="M0-34V10M-18-6L0 12 18-6M-28 19V25Q-28 31-22 31H22Q28 31 28 25V19" fill="none" stroke="#32183e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<use href="#spark" transform="translate(84 46)" fill="#e1b8fa"/>
+<use href="#spark" transform="translate(259 143) scale(.85)" fill="#ffb99e"/>
+<use href="#spark" transform="translate(310 119) scale(.5)" fill="#bbc8ff"/>
+<circle cx="47" cy="68" r="2.5" fill="#95ded2"/>
+<circle cx="299" cy="26" r="2.5" fill="#e1b8fa"/>
 </svg>
 <h1 id="emptyTitle">Your playlist goes here</h1>
 <p id="tip">Browse 20 items at a time. Save any track as MP3 or pick a video quality.</p></section>

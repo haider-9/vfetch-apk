@@ -24,14 +24,14 @@ public final class HomeActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xff111315);
-        getWindow().setNavigationBarColor(0xff111315);
+        getWindow().setStatusBarColor(0xff18111c);
+        getWindow().setNavigationBarColor(0xff18111c);
         String saved=getSharedPreferences(PREFS,0).getString(FOLDER,null);
         for(UriPermission p:getContentResolver().getPersistedUriPermissions()) {
             if(p.isWritePermission() && p.getUri().toString().equals(saved)) folder=p.getUri();
         }
         browser=new WebView(this);
-        browser.setBackgroundColor(0xff111315);
+        browser.setBackgroundColor(0xff18111c);
         WebSettings settings=browser.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
